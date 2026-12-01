@@ -12,7 +12,7 @@ RUN dnf -y install \
     && dnf clean all
 
 # renovate: datasource=galaxy-collection depName=community.general
-ARG COMMUNITY_GENERAL_VERSION=14.0.1
+ARG COMMUNITY_GENERAL_VERSION=14.1.0
 RUN ansible-galaxy collection install --collections-path /usr/share/ansible/collections \
         "community.general==${COMMUNITY_GENERAL_VERSION}"
 
@@ -31,9 +31,9 @@ ARG FLUX_VERSION=2.10.1
 # renovate: datasource=github-releases depName=getsops/sops extractVersion=^v(?<version>.*)$
 ARG SOPS_VERSION=3.13.3
 # renovate: datasource=github-releases depName=opentofu/opentofu extractVersion=^v(?<version>.*)$
-ARG OPENTOFU_VERSION=1.13.10
+ARG OPENTOFU_VERSION=1.13.11
 # renovate: datasource=github-releases depName=FiloSottile/age extractVersion=^v(?<version>.*)$
-ARG AGE_VERSION=1.3.2
+ARG AGE_VERSION=1.4.0
 # renovate: datasource=github-releases depName=yannh/kubeconform extractVersion=^v(?<version>.*)$
 ARG KUBECONFORM_VERSION=0.8.0
 # renovate: datasource=github-releases depName=mikefarah/yq extractVersion=^v(?<version>.*)$
@@ -45,7 +45,7 @@ ARG LEFTHOOK_VERSION=2.2.4
 # renovate: datasource=github-releases depName=stackrox/kube-linter extractVersion=^v(?<version>.*)$
 ARG KUBE_LINTER_VERSION=0.8.3
 # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.*)$
-ARG TRIVY_VERSION=0.76.2
+ARG TRIVY_VERSION=0.77.0
 # renovate: datasource=github-releases depName=gitleaks/gitleaks extractVersion=^v(?<version>.*)$
 ARG GITLEAKS_VERSION=8.30.1
 # renovate: datasource=github-releases depName=derailed/k9s extractVersion=^v(?<version>.*)$
