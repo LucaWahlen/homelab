@@ -1,0 +1,44 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: opengames-base
+  namespace: flux-system
+spec:
+  interval: 60m
+  retryInterval: 5m
+  path: ./kubernetes/apps/opengames
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: postgres
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: opengames-sync
+  namespace: flux-system
+spec:
+  interval: 60m
+  retryInterval: 5m
+  path: ./kubernetes/apps/opengames/sync
+  prune: true
+  # Do not block root reconciliation on the external team repository.
+  wait: false
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: opengames-base
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

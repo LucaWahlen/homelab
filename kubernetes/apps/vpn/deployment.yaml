@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wg-easy
+  labels:
+    app: wg-easy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wg-easy
+  template:
+    metadata:
+      labels:
+        app: wg-easy
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Root + privileged are required inside the pod netns to create wg0 and set ip_forward/src_valid_mark.
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wg-easy
+          image: ghcr.io/wg-easy/wg-easy:15.5.0
+          env:
+            - name: HOST
+              value: 0.0.0.0
+            - name: PORT
+              value: "51821"
+            - name: WG_INTERFACE
+              value: wg0
+            - name: DISABLE_IPV6
+              value: "true"
+            - name: DISABLE_VERSION_CHECK
+              value: "true"
+            - name: TRUSTED_PROXIES
+              value: 10.42.0.0/16
+            - name: INIT_ENABLED
+              value: "true"
+            - name: INIT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: wg-easy-credentials
+                  key: INIT_USERNAME
+            - name: INIT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wg-easy-credentials
+                  key: INIT_PASSWORD
+            - name: INIT_HOST
+              value: vpn.lucawahlen.com
+            - name: INIT_PORT
+              value: "51820"
+            - name: INIT_DNS
+              value: 192.168.178.234
+            - name: INIT_ALLOWED_IPS
+              value: 192.168.178.234/32
+          ports:
+            - name: wireguard
+              containerPort: 51820
+              protocol: UDP
+            - name: http
+              containerPort: 51821
+              protocol: TCP
+          securityContext:
+            privileged: true
+            readOnlyRootFilesystem: false
+            capabilities:
+              add:
+                - NET_ADMIN
+                - SYS_MODULE
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /etc/wireguard
+            - name: lib-modules
+              mountPath: /lib/modules
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: wg-easy
+        - name: lib-modules
+          hostPath:
+            path: /lib/modules
+            type: Directory

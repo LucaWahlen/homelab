@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: opengames-credentials
+type: kubernetes.io/basic-auth
+stringData:
+    username: ENC[AES256_GCM,data:fH3xgW01ADMa,iv:+4ltDlp1T+VPTcQMOhI/zjkMIhOawl9TsmBzt9EtZ+g=,tag:MRDsS1ssQlzU0s5Ui5QDkA==,type:str]
+    password: ENC[AES256_GCM,data:r4RxzHQwhwhIyPunICOTar8Il5fmj5E8Zw0O0XeA5awff27FPg6JvxyY/g==,iv:sheiM/dCT6pwgZy2/+mF42Z8qzYIpXYZVgAFQOrc6l8=,tag:zlM1Uelz4lrOG7+yFyAHLQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBvVkF5cFphYlVMTkliUmhE
+            T1lMaW1uZVNEbnVSTnh1Z0ZxQWxmUkhTV0JnCm5kZ1FaYXhiMDR0V21nNXozUnJC
+            YVd5eHgyUXU0VTFGWHptQUVRaHpUdnMKLS0tIDMwQy9WVm51TUZVWk1Hc1UzQmEz
+            S1JGNzYwb2tIYjNWS2hmaXBqZTFnZEUKjOKxtYCqJDsaqs6upwGKvf6NpcI047YR
+            Jf0gZB3hEfRTNl0uk9hCAYNU/wIkUw4uNncNzMx1fiURTvgVSg5okA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1fwn0l05325gc4p827dgqw5s0k38an0cuum87pj2359ugyd0rhc6s50yqn9
+    lastmodified: "2026-12-02T07:47:50Z"
+    mac: ENC[AES256_GCM,data:vqsBd1rq3JpOD3hSYW4nmY6vG7FoUX2ly+c3DMu4r8ZPkTcE3/B9YuLJqsiOuyY6ZPV8/OsRgFACep4DRf/XMqxJAFtvgupB0j5bYgSvNBwHqSg0HYdnYtOA1HCIQ9J58IUOnvUt08TOEHhszXHg3KA+s10sWfnZhZ5MzJRDtLg=,iv:XTX1pUyvS7Lhg+SQoeIrHhugR0dutOIbH6beOtvOjVI=,tag:eXiYQWVydREU5LKv0RGGXw==,type:str]
+    unencrypted_regex: ^(apiVersion|kind|metadata|type)$
+    version: 3.13.3

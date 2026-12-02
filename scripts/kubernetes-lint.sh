@@ -2,10 +2,28 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-rendered=$(mktemp "${TMPDIR:-/tmp}/flate-manifests-XXXXXX.yaml")
-trap 'rm -f "$rendered"' EXIT
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/flate-lint-XXXXXX")
+rendered="${workdir}/manifests.yaml"
+trap 'rm -rf "$workdir"' EXIT
 
-flate build all --path ./kubernetes >"$rendered"
+# Suspend external tenant GitRepositories/Kustomizations during offline lint so
+# homelab CI is not coupled to external repositories.
+mkdir -p "${workdir}/repo"
+cp -a ./kubernetes "${workdir}/repo/kubernetes"
+while IFS= read -r -d '' file; do
+    if [[ "$(yq 'select(.kind == "GitRepository" and .metadata.name != "flux-system") | .kind' "$file")" == "GitRepository" ]]; then
+        yq -i 'select(.kind == "GitRepository" and .metadata.name != "flux-system").spec.suspend = true' "$file"
+    fi
+    if [[ "$(yq 'select(.kind == "Kustomization" and .apiVersion == "kustomize.toolkit.fluxcd.io/*" and .spec.sourceRef.name != "flux-system") | .kind' "$file")" == "Kustomization" ]]; then
+        yq -i 'select(.kind == "Kustomization" and .apiVersion == "kustomize.toolkit.fluxcd.io/*" and .spec.sourceRef.name != "flux-system").spec.suspend = true' "$file"
+    fi
+done < <(find "${workdir}/repo/kubernetes" -type f -name '*.yaml' ! -name '*.enc.yaml' -print0)
+
+(
+    cd "${workdir}/repo"
+    git init -q
+    flate build all --path ./kubernetes >"$rendered"
+)
 
 k8s_version=$(yq '.k3s_version' ansible/inventory/group_vars/all.yml)
 k8s_version=${k8s_version#v}

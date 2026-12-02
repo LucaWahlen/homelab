@@ -1,0 +1,12 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: opengames
+spec:
+  cluster:
+    name: postgres
+  name: opengames
+  login: true
+  passwordSecret:
+    name: opengames-credentials
+  databaseRoleReclaimPolicy: retain

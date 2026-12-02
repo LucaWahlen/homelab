@@ -1,0 +1,9 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: opengames
+spec:
+  interval: 1m
+  url: https://github.com/opengames-labs/deployments.git
+  ref:
+    branch: main

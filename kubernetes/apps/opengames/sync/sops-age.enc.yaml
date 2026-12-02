@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: sops-age-opengames
+type: Opaque
+stringData:
+    age.agekey: ENC[AES256_GCM,data:LIwIqDhfWPLd75Za/qc+BKZ9R7aLrCHyHL3EYCbcY5mI7iIn0TdAwggHQUHI08Gr1ldedK2s+iNgvJyTg6uDudxLq8eyeeAn/g39KFZR78pJGXXJKokqvr1ltNAl9Lr9RvMVQMln6UH+8UPajvRiYMcC4hZ6dNBnldcGBj/Niht5kfPNFhGFvZWyJEOBQTP5WblxxsgY2FBembzOaDIrRh18tvrANWBDn/zZsce1pdO6ZVeNWlxxig==,iv:uEhLQ/lwoCAvcAtIomptRFAvkr3nzchcLG9Axqt5dqw=,tag:Uf8o7R2fhbwVGQu+x/MmuA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA0MDBIRWMwU0t6ZjdmaUxm
+            dUU1bndiUXZyam5WUll5TEc5WjNCWCtpMVI0Ck9QSHdScFRsMEg5a2FoRExFeG1m
+            UFhwWEJvZm5kd09RTHZqTURMV0pmcU0KLS0tIEFBdHZnazR5MWowd29jOVZIM1Fy
+            cVJsdDRoTmhiSzhCVm1sSDFOQmFjMlkKUBv94bN8e6wGtrtaxKXIwqkefKZeOLjX
+            y7FyFoxdSZeJ4yNuBh0IIJRHFTAcvGwPIZ/+FNP85Ma+PlJqMBOmBg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1fwn0l05325gc4p827dgqw5s0k38an0cuum87pj2359ugyd0rhc6s50yqn9
+    lastmodified: "2026-12-02T07:47:50Z"
+    mac: ENC[AES256_GCM,data:7E1TPBk3l+v9qrDejt3YYEz+/yVgC0MPyGsHpxZ6+yRmzDqALFViAxvLKg1COzza5glVLpbn3TS2FkE6evvdWm87H4/wGc6RVH+6snKA+7+5Aq4XPXPeODB8/mCKz39ZU2l/Y1O2a6lYg5hTdDpU7pSP2hv6/OaV8uKkbI2mbcc=,iv:1eU/KFZOfM86wlWStYK6j1egFvSCpGCdPH0jv8Z+ZHA=,tag:W8rhZo0lD0yQyPfff+z/JA==,type:str]
+    unencrypted_regex: ^(apiVersion|kind|metadata|type)$
+    version: 3.13.3

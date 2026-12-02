@@ -1,6 +1,7 @@
 # Records owned by other systems are omitted so OpenTofu never overwrites them:
 #   - *.lucawahlen.com        tunnel CNAME, defined in main.tf
 #   - mail.lucawahlen.com A   updated dynamically by cloudflare-ddns
+#   - vpn.lucawahlen.com A    updated dynamically by cloudflare-ddns
 #   - _acme-challenge.*       managed by cert-manager for DNS-01
 #
 # Names are relative to the zone ("@" for apex); TXT values include surrounding quotes.
