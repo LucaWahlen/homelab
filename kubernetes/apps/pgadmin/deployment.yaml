@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pgadmin
-          image: dpage/pgadmin4:9.19.0
+          image: dpage/pgadmin4:9.20.0
           env:
             # Required on first boot to initialize the SQLite DB; password login is disabled in config_system.py.
             - name: PGADMIN_DEFAULT_EMAIL
