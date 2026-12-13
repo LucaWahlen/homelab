@@ -37,7 +37,7 @@ ARG AGE_VERSION=1.4.0
 # renovate: datasource=github-releases depName=yannh/kubeconform extractVersion=^v(?<version>.*)$
 ARG KUBECONFORM_VERSION=0.8.0
 # renovate: datasource=github-releases depName=mikefarah/yq extractVersion=^v(?<version>.*)$
-ARG YQ_VERSION=4.54.3
+ARG YQ_VERSION=4.55.1
 # renovate: datasource=github-releases depName=home-operations/flate extractVersion=^v(?<version>.*)$
 ARG FLATE_VERSION=0.8.2
 # renovate: datasource=github-releases depName=evilmartians/lefthook extractVersion=^v(?<version>.*)$
