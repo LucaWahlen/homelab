@@ -36,10 +36,10 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 512Mi
+            memory: 256Mi
           limits:
             cpu: 1000m
-            memory: 1Gi
+            memory: 512Mi
     vlsingle:
       enabled: true
       spec:
@@ -57,10 +57,10 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 256Mi
+            memory: 128Mi
           limits:
             cpu: 500m
-            memory: 768Mi
+            memory: 384Mi
     vlagent:
       enabled: true
       spec:
@@ -125,13 +125,67 @@ spec:
       enabled: false
     grafana:
       replicas: 1
+      forceDeployDatasource: true
+      sidecar:
+        dashboards:
+          enabled: false
+        datasources:
+          enabled: false
+      extraConfigmapMounts:
+        - name: grafana-datasources
+          mountPath: /etc/grafana/provisioning/datasources
+          configMap: monitoring-victoria-metrics-k8s-stack-grafana-ds
+          readOnly: true
+      dashboardProviders:
+        dashboardproviders.yaml:
+          apiVersion: 1
+          providers:
+            - name: default
+              orgId: 1
+              folder: ""
+              type: file
+              disableDeletion: false
+              editable: false
+              updateIntervalSeconds: 30
+              options:
+                path: /var/lib/grafana/dashboards/default
+      extraVolumeMounts:
+        - name: dashboards
+          mountPath: /var/lib/grafana/dashboards/default
+          readOnly: true
+      extraContainerVolumes:
+        - name: dashboards
+          projected:
+            sources:
+              - configMap:
+                  name: grafana-dashboard-victoriametrics-single-node
+              - configMap:
+                  name: grafana-dashboard-vmagent
+              - configMap:
+                  name: grafana-dashboard-victorialogs
+              - configMap:
+                  name: grafana-dashboard-vlagent
+              - configMap:
+                  name: grafana-dashboard-k8s-views-global
+              - configMap:
+                  name: grafana-dashboard-k8s-views-namespaces
+              - configMap:
+                  name: grafana-dashboard-k8s-views-nodes
+              - configMap:
+                  name: grafana-dashboard-k8s-views-pods
+              - configMap:
+                  name: grafana-dashboard-storage
+              - configMap:
+                  name: grafana-dashboard-blocky
+              - configMap:
+                  name: grafana-dashboard-cloudnative-pg
       resources:
         requests:
           cpu: 50m
-          memory: 512Mi
+          memory: 256Mi
         limits:
           cpu: 500m
-          memory: 1Gi
+          memory: 512Mi
       # RWO volume cannot be mounted by two pods; null clears the chart's default rollingUpdate block.
       deploymentStrategy:
         type: Recreate
@@ -146,6 +200,7 @@ spec:
         - victoriametrics-logs-datasource
       env:
         TZ: Europe/Berlin
+        GOMEMLIMIT: 256MiB
         GF_AUTH_DISABLE_LOGIN_FORM: "true"
         GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
         GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
