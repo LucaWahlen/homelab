@@ -10,7 +10,6 @@ resources:
   - monitoring.yaml
   - openebs.yaml
   - opengames.yaml
-  - pgadmin.yaml
   - postgres.yaml
   - rustfs.yaml
   - shale.yaml
