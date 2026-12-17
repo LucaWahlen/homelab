@@ -31,7 +31,7 @@ ARG FLUX_VERSION=2.10.2
 # renovate: datasource=github-releases depName=getsops/sops extractVersion=^v(?<version>.*)$
 ARG SOPS_VERSION=3.13.3
 # renovate: datasource=github-releases depName=opentofu/opentofu extractVersion=^v(?<version>.*)$
-ARG OPENTOFU_VERSION=1.13.11
+ARG OPENTOFU_VERSION=1.13.12
 # renovate: datasource=github-releases depName=FiloSottile/age extractVersion=^v(?<version>.*)$
 ARG AGE_VERSION=1.4.0
 # renovate: datasource=github-releases depName=yannh/kubeconform extractVersion=^v(?<version>.*)$
@@ -53,7 +53,7 @@ ARG K9S_VERSION=0.60.0
 # renovate: datasource=github-releases depName=cloudnative-pg/cloudnative-pg extractVersion=^v(?<version>.*)$
 ARG CNPG_VERSION=1.31.0
 # renovate: datasource=github-releases depName=anomalyco/opencode extractVersion=^v(?<version>.*)$
-ARG OPENCODE_VERSION=2.6.0
+ARG OPENCODE_VERSION=2.6.1
 
 # Verify each download against its published SHA-256 or GitHub release asset digest.
 RUN set -eu; \
