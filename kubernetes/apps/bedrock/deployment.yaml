@@ -5,7 +5,7 @@ metadata:
   labels:
     app: bedrock
 spec:
-  replicas: 2
+  replicas: 1
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
