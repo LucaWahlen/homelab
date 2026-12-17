@@ -1,8 +1,8 @@
 # Records owned by other systems are omitted so OpenTofu never overwrites them:
-#   - *.lucawahlen.com        tunnel CNAME, defined in main.tf
-#   - mail.lucawahlen.com A   updated dynamically by cloudflare-ddns
-#   - vpn.lucawahlen.com A    updated dynamically by cloudflare-ddns
-#   - _acme-challenge.*       managed by cert-manager for DNS-01
+#   - *.lucawahlen.com           tunnel CNAME, defined in main.tf
+#   - resend._domainkey.mail     managed manually for Resend DKIM
+#   - send.mail                  managed manually for Resend SPF/MX
+#   - _acme-challenge.*          managed by cert-manager for DNS-01
 #
 # Names are relative to the zone ("@" for apex); TXT values include surrounding quotes.
 locals {
@@ -99,22 +99,16 @@ locals {
     "dmarc-mail" = {
       name    = "_dmarc.mail"
       type    = "TXT"
-      content = "\"v=DMARC1; p=none\""
-      comment = "Maddy Mailserver"
+      content = "\"v=DMARC1; p=quarantine; rua=mailto:83b80e81363a4f6e940912047ef25e65@dmarc-reports.cloudflare.net;\""
+      comment = "Resend transactional mail"
     }
 
-    # maddy (send-only) at mail.lucawahlen.com
-    "mail-spf" = {
-      name    = "mail"
-      type    = "TXT"
-      content = "\"v=spf1 a:mail.lucawahlen.com ~all\""
-      comment = "Maddy Mailserver"
-    }
-    "mail-dkim" = {
-      name    = "default._domainkey.mail"
-      type    = "TXT"
-      content = "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwQER+8HvJH3fh8w886wtSjANLvKZiMSZ1I0kKytv01wFonvsz1GBpGD0fImLbOgD6Aw/uSqg77tuWjp0J3NCgMBlp+UzSnhUqhmmuUSH2bH2gJ9A1zD8YZtOqmtowvRrdJ5Eug6eGYdPpIm7PT/MqUkaD+MOaJSAUTzipAZEa+VxSc6f4Iw47jQ6RhJgSKCWZ\" \"HfmtxmlxlYfD1+oE13Gbkp0YA+1ke+wYewRKP7MYtQui/cC3oFiWVAt0LT4A8u27/urZZPNBRCTPYRniLZVd/Gd7xwJNk6ZNgOHicCJ01HqUDAwS8n1YlM0f8PiBnfbkydB4VlOUVsUi9lmokeKywIDAQAB\""
-      comment = "Maddy Mailserver"
+    # WireGuard VPN endpoint via FritzBox MyFRITZ! dynamic DNS
+    "vpn-cname" = {
+      name    = "vpn"
+      type    = "CNAME"
+      content = "t3hxtl6pqo0tczs4.myfritz.net"
+      comment = "WireGuard VPN via MyFRITZ!"
     }
   }
 }

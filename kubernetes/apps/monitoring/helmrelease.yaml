@@ -176,7 +176,7 @@ spec:
       grafana.ini:
         smtp:
           enabled: true
-          host: mail.lucawahlen.com:465
+          host: smtp.resend.com:465
           from_address: grafana@mail.lucawahlen.com
           from_name: Grafana
           # Port 465 uses implicit TLS from the first byte.

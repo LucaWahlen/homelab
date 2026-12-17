@@ -7,7 +7,6 @@ resources:
   - cloudflared.yaml
   - cloudnative-pg.yaml
   - halite.yaml
-  - maddy.yaml
   - monitoring.yaml
   - openebs.yaml
   - opengames.yaml

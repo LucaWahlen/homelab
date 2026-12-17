@@ -37,8 +37,6 @@ data:
       mapping:
         internal.lucawahlen.com: 192.168.178.234
         proxmox.internal.lucawahlen.com: 192.168.178.210
-        # Route LAN/cluster clients via the node IP so the public TLS cert validates.
-        mail.lucawahlen.com: 192.168.178.234
 
     blocking:
       denylists:
