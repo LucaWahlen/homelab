@@ -26,7 +26,7 @@ variable "proxmox_node" {
 variable "cloud_image_url" {
   description = "Cloud-init disk image URL"
   type        = string
-  default     = "https://cloud.debian.org/images/cloud/trixie/20261209-2687/debian-13-genericcloud-amd64-20261209-2687.qcow2"
+  default     = "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.qcow2"
 }
 
 variable "cloud_image_file_name" {
