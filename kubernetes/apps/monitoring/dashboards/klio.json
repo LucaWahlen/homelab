@@ -2,11 +2,7 @@
   "uid": "klio",
   "title": "Klio",
   "description": "Klio Tier 1 (local PVC) and Tier 2 (encrypted S3) PostgreSQL backups, continuous WAL streaming, and NATS JetStream relay queue.",
-  "tags": [
-    "klio",
-    "postgresql",
-    "backup"
-  ],
+  "tags": [],
   "timezone": "browser",
   "editable": false,
   "graphTooltip": 1,
