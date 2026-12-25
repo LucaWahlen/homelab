@@ -23,12 +23,11 @@ spec:
   tier1:
     retention:
       recoveryWindowDays: 14
-  # Temporarily disabled until s3.homedrive.dev bypasses Cloudflare proxy
-  # tier2:
-  #   enableBackup: true
-  #   enableRecovery: true
-  #   retention:
-  #     recoveryWindowDays: 30
+  tier2:
+    enableBackup: true
+    enableRecovery: true
+    retention:
+      recoveryWindowDays: 30
   containers:
     - name: klio-plugin
       env:
