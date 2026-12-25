@@ -38,26 +38,27 @@ spec:
       identityPath: identity.txt
     compression:
       algorithm: zstd
-  tier2:
-    encryption:
-      volume:
-        secret:
-          secretName: klio-age
-      keyPath: encryption-key.age
-      identityPath: identity.txt
-    compression:
-      algorithm: zstd-better-compression
-    s3:
-      bucketName: luca-backups
-      prefix: klio
-      endpoint: https://s3.homedrive.dev
-      region: us-east-1
-      accessKeyId:
-        name: tommy-s3
-        key: ACCESS_KEY_ID
-      secretAccessKey:
-        name: tommy-s3
-        key: ACCESS_SECRET_KEY
+  # Temporarily disabled until s3.homedrive.dev bypasses Cloudflare proxy
+  # tier2:
+  #   encryption:
+  #     volume:
+  #       secret:
+  #         secretName: klio-age
+  #     keyPath: encryption-key.age
+  #     identityPath: identity.txt
+  #   compression:
+  #     algorithm: zstd-better-compression
+  #   s3:
+  #     bucketName: luca-backups
+  #     prefix: klio
+  #     endpoint: https://s3.homedrive.dev
+  #     region: us-east-1
+  #     accessKeyId:
+  #       name: tommy-s3
+  #       key: ACCESS_KEY_ID
+  #     secretAccessKey:
+  #       name: tommy-s3
+  #       key: ACCESS_SECRET_KEY
   template:
     spec:
       containers:
