@@ -52,6 +52,8 @@ ARG GITLEAKS_VERSION=8.30.1
 ARG K9S_VERSION=0.60.0
 # renovate: datasource=github-releases depName=cloudnative-pg/cloudnative-pg extractVersion=^v(?<version>.*)$
 ARG CNPG_VERSION=1.31.0
+# renovate: datasource=github-releases depName=cert-manager/cmctl extractVersion=^v(?<version>.*)$
+ARG CMCTL_VERSION=2.7.0
 # renovate: datasource=github-releases depName=anomalyco/opencode extractVersion=^v(?<version>.*)$
 ARG OPENCODE_VERSION=2.6.7
 
@@ -120,10 +122,17 @@ RUN set -eu; \
     u="$gh/cloudnative-pg/cloudnative-pg/releases/download/v${CNPG_VERSION}"; f="kubectl-cnpg_${CNPG_VERSION}_linux_${lh}.tar.gz"; \
     fetch "$u/$f" "$(listed "$u/cnpg-${CNPG_VERSION}-checksums.txt" "$f")" "$f"; \
     tar -xzf "$f" -C /usr/local/bin kubectl-cnpg; \
+    u="$gh/cert-manager/cmctl/releases/download/v${CMCTL_VERSION}"; f="cmctl_linux_${k}.tar.gz"; \
+    fetch "$u/$f" "$(listed "$u/checksums.txt" "$f")" "$f"; \
+    tar -xzf "$f" -C /usr/local/bin cmctl; \
     cd /; rm -rf "$dl"; \
-    chmod +x /usr/local/bin/kubectl /usr/local/bin/helm /usr/local/bin/kustomize /usr/local/bin/flux /usr/local/bin/sops /usr/local/bin/tofu /usr/local/bin/age /usr/local/bin/age-keygen /usr/local/bin/opencode /usr/local/bin/kubeconform /usr/local/bin/yq /usr/local/bin/flate /usr/local/bin/lefthook /usr/local/bin/kube-linter /usr/local/bin/trivy /usr/local/bin/gitleaks /usr/local/bin/k9s /usr/local/bin/kubectl-cnpg
+    chmod +x /usr/local/bin/kubectl /usr/local/bin/helm /usr/local/bin/kustomize /usr/local/bin/flux /usr/local/bin/sops /usr/local/bin/tofu /usr/local/bin/age /usr/local/bin/age-keygen /usr/local/bin/opencode /usr/local/bin/kubeconform /usr/local/bin/yq /usr/local/bin/flate /usr/local/bin/lefthook /usr/local/bin/kube-linter /usr/local/bin/trivy /usr/local/bin/gitleaks /usr/local/bin/k9s /usr/local/bin/kubectl-cnpg /usr/local/bin/cmctl
 
-RUN mkdir -p /home/vscode/.config/k9s/skins \
+RUN mkdir -p /home/vscode/.config/k9s/skins /home/vscode/.config/k9s/plugins \
     && curl -fsSL "https://raw.githubusercontent.com/derailed/k9s/v${K9S_VERSION}/skins/vercel.yaml" \
         -o /home/vscode/.config/k9s/skins/vercel.yaml \
+    && for p in cloudnative-pg flux helm-values helm-default-values cert-manager; do \
+        curl -fsSL "https://raw.githubusercontent.com/derailed/k9s/v${K9S_VERSION}/plugins/${p}.yaml" \
+            -o "/home/vscode/.config/k9s/plugins/${p}.yaml"; \
+       done \
     && chown -R vscode:vscode /home/vscode/.config
