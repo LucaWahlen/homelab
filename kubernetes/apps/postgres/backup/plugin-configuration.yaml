@@ -39,6 +39,10 @@ spec:
           value: 0.0.0.0
         - name: OTEL_EXPORTER_PROMETHEUS_PORT
           value: "9464"
+        - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+          value: http://vmsingle-monitoring-victoria-metrics-k8s-stack.monitoring.svc.cluster.local:8428/opentelemetry/api/v1/push
+        - name: OTEL_EXPORTER_OTLP_METRICS_PROTOCOL
+          value: http/protobuf
         - name: OTEL_TRACES_EXPORTER
           value: none
         - name: OTEL_LOGS_EXPORTER

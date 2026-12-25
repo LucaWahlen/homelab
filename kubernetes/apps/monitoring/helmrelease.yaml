@@ -179,6 +179,8 @@ spec:
                   name: grafana-dashboard-blocky
               - configMap:
                   name: grafana-dashboard-cloudnative-pg
+              - configMap:
+                  name: grafana-dashboard-klio
       resources:
         requests:
           cpu: 50m
