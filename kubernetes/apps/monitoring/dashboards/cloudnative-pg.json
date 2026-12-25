@@ -23,12 +23,12 @@
     {
       "asDropdown": false,
       "icon": "external link",
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
       "title": "Klio Backups",
-      "tooltip": "Open dedicated Klio Tier 1 / Tier 2 backup & WAL streaming dashboard",
+      "tooltip": "Open Klio backup & WAL streaming dashboard for this cluster",
       "type": "link",
       "url": "/d/klio"
     }
@@ -3126,7 +3126,7 @@
         },
         "refresh": 2,
         "regex": "",
-        "sort": 0,
+        "sort": 1,
         "type": "query"
       },
       {
@@ -3139,21 +3139,22 @@
           "type": "prometheus",
           "uid": "${DS_PROMETHEUS}"
         },
-        "definition": "cnpg_collector_up",
+        "definition": "label_values(cnpg_collector_up, namespace)",
         "description": "Namespace where the PostgreSQL cluster runs",
-        "hide": 2,
+        "hide": 0,
         "includeAll": false,
-        "label": "Database Namespace",
+        "label": "Namespace",
         "multi": false,
         "name": "namespace",
         "options": [],
         "query": {
-          "query": "cnpg_collector_up",
-          "refId": "StandardVariableQuery"
+          "qryType": 1,
+          "query": "label_values(cnpg_collector_up, namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
-        "regex": "/namespace=\"(?<text>[^\"]+)/g",
-        "sort": 0,
+        "regex": "",
+        "sort": 1,
         "type": "query"
       },
       {
@@ -3166,20 +3167,21 @@
           "type": "prometheus",
           "uid": "${DS_PROMETHEUS}"
         },
-        "definition": "cnpg_collector_up{namespace=~\"$namespace\"}",
-        "description": "CNPG Cluster name",
-        "hide": 2,
+        "definition": "label_values(cnpg_collector_up{namespace=\"$namespace\"}, cluster)",
+        "description": "PostgreSQL cluster name",
+        "hide": 0,
         "includeAll": false,
         "label": "Cluster",
         "multi": false,
         "name": "cluster",
         "options": [],
         "query": {
-          "query": "cnpg_collector_up{namespace=~\"$namespace\"}",
+          "qryType": 1,
+          "query": "label_values(cnpg_collector_up{namespace=\"$namespace\"}, cluster)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
-        "regex": "/\\bcluster\\b=\"(?<text>[^\"]+)/g",
+        "regex": "",
         "sort": 1,
         "type": "query"
       },
@@ -3198,21 +3200,21 @@
           "type": "prometheus",
           "uid": "${DS_PROMETHEUS}"
         },
-        "definition": "cnpg_collector_up{namespace=~\"$namespace\",pod=~\"$cluster-([1-9][0-9]*)$\"}",
-        "description": "Database cluster instances",
-        "hide": 0,
+        "definition": "label_values(cnpg_collector_up{namespace=\"$namespace\",cluster=\"$cluster\"}, pod)",
+        "description": "All instances belonging to the selected cluster",
+        "hide": 2,
         "includeAll": true,
         "label": "Instance",
         "multi": true,
         "name": "instances",
         "options": [],
         "query": {
-          "qryType": 4,
-          "query": "cnpg_collector_up{namespace=~\"$namespace\",pod=~\"$cluster-([1-9][0-9]*)$\"}",
+          "qryType": 1,
+          "query": "label_values(cnpg_collector_up{namespace=\"$namespace\",cluster=\"$cluster\"}, pod)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
-        "regex": "/pod=\"(?<text>[^\"]+)/g",
+        "regex": "",
         "sort": 1,
         "type": "query"
       }

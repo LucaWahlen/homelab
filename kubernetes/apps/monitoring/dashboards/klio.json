@@ -20,12 +20,12 @@
     {
       "asDropdown": false,
       "icon": "external link",
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
       "title": "CloudNativePG",
-      "tooltip": "Open CloudNativePG cluster dashboard",
+      "tooltip": "Open CloudNativePG dashboard for this cluster",
       "type": "link",
       "url": "/d/cloudnative-pg"
     }
@@ -33,53 +33,77 @@
   "templating": {
     "list": [
       {
-        "name": "DS_PROMETHEUS",
-        "type": "datasource",
-        "label": "Datasource",
-        "query": "prometheus",
         "current": {
           "selected": true,
           "text": "VictoriaMetrics",
           "value": "VictoriaMetrics"
         },
         "hide": 2,
-        "refresh": 1
+        "includeAll": false,
+        "label": "Datasource",
+        "multi": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
       },
       {
-        "name": "namespace",
-        "type": "query",
-        "label": "Namespace",
+        "current": {
+          "selected": true,
+          "text": "postgres",
+          "value": "postgres"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "${DS_PROMETHEUS}"
         },
+        "definition": "label_values(klio_plugin_backup_in_progress, namespace)",
+        "description": "Namespace where the PostgreSQL cluster runs",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Namespace",
+        "multi": false,
+        "name": "namespace",
+        "options": [],
         "query": {
           "qryType": 1,
           "query": "label_values(klio_plugin_backup_in_progress, namespace)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
-        "includeAll": false,
-        "multi": false,
-        "refresh": 1,
-        "sort": 1
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
       },
       {
-        "name": "cluster",
-        "type": "query",
-        "label": "Cluster",
+        "current": {
+          "selected": true,
+          "text": "postgres",
+          "value": "postgres"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "${DS_PROMETHEUS}"
         },
+        "definition": "label_values(klio_plugin_backup_in_progress{namespace=\"$namespace\"}, cluster_name)",
+        "description": "PostgreSQL cluster name",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Cluster",
+        "multi": false,
+        "name": "cluster",
+        "options": [],
         "query": {
           "qryType": 1,
-          "query": "label_values(klio_plugin_backup_in_progress{namespace=~\"$namespace\"}, cluster_name)",
+          "query": "label_values(klio_plugin_backup_in_progress{namespace=\"$namespace\"}, cluster_name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
-        "includeAll": false,
-        "multi": false,
-        "refresh": 1,
-        "sort": 1
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
       }
     ]
   },
@@ -1004,7 +1028,38 @@
           },
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Succeeded"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1028,9 +1083,19 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (cluster_name, outcome) (increase(klio_plugin_backup_runs_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "{{cluster_name}} / {{outcome}}",
+          "expr": "sum(increase(klio_plugin_backup_runs_total{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "Succeeded",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(klio_plugin_backup_runs_total{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"failure\"}[$__rate_interval]))",
+          "legendFormat": "Failed",
+          "refId": "B"
         }
       ]
     },
@@ -1093,8 +1158,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum by (le, cluster_name) (klio_plugin_backup_duration_seconds_bucket{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}))",
-          "legendFormat": "{{cluster_name}} p50",
+          "expr": "histogram_quantile(0.50, sum by (le) (klio_plugin_backup_duration_seconds_bucket{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"success\"}))",
+          "legendFormat": "p50",
           "refId": "A"
         },
         {
@@ -1103,8 +1168,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.90, sum by (le, cluster_name) (klio_plugin_backup_duration_seconds_bucket{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}))",
-          "legendFormat": "{{cluster_name}} p90",
+          "expr": "histogram_quantile(0.90, sum by (le) (klio_plugin_backup_duration_seconds_bucket{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"success\"}))",
+          "legendFormat": "p90",
           "refId": "B"
         },
         {
@@ -1113,8 +1178,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le, cluster_name) (klio_plugin_backup_duration_seconds_bucket{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}))",
-          "legendFormat": "{{cluster_name}} p99",
+          "expr": "histogram_quantile(0.99, sum by (le) (klio_plugin_backup_duration_seconds_bucket{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"success\"}))",
+          "legendFormat": "p99",
           "refId": "C"
         }
       ]
@@ -1178,9 +1243,19 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (tier) (klio_server_backup_latest_snapshot_size_bytes{namespace=~\"$namespace\"})",
-          "legendFormat": "{{tier}}",
+          "expr": "sum(klio_server_backup_latest_snapshot_size_bytes{namespace=\"$namespace\",tier=\"tier1\"})",
+          "legendFormat": "Tier 1 (Local)",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_backup_latest_snapshot_size_bytes{namespace=\"$namespace\",tier=\"tier2\"})",
+          "legendFormat": "Tier 2 (S3)",
+          "refId": "B"
         }
       ]
     },
@@ -1220,7 +1295,23 @@
           },
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tier 2 Relay (Failed)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1244,8 +1335,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (outcome) (increase(klio_server_backup_relay_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "relay ({{outcome}})",
+          "expr": "sum(increase(klio_server_backup_relay_total{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "Tier 2 Relay (OK)",
           "refId": "A"
         },
         {
@@ -1254,8 +1345,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (tier, outcome) (increase(klio_server_backup_verifications_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "verify {{tier}} ({{outcome}})",
+          "expr": "sum(increase(klio_server_backup_relay_total{namespace=\"$namespace\",cluster_name=\"$cluster\",outcome=\"failure\"}[$__rate_interval]))",
+          "legendFormat": "Tier 2 Relay (Failed)",
           "refId": "B"
         },
         {
@@ -1264,9 +1355,39 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (tier, outcome) (increase(klio_server_backup_maintenance_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "maintenance {{tier}} ({{outcome}})",
+          "expr": "sum(increase(klio_server_backup_verifications_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier1\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "Verify Tier 1",
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(klio_server_backup_verifications_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier2\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "Verify Tier 2",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(klio_server_backup_maintenance_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier1\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "Retention Tier 1",
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(klio_server_backup_maintenance_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier2\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "Retention Tier 2",
+          "refId": "F"
         }
       ]
     },
@@ -1342,8 +1463,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "cnpg_pg_stat_replication_write_diff_bytes{namespace=~\"$namespace\",application_name=\"klio\"}",
-          "legendFormat": "{{pod}} write lag",
+          "expr": "max(cnpg_pg_stat_replication_write_diff_bytes{namespace=\"$namespace\",pod=~\"$cluster-[0-9]+\",application_name=\"klio\"})",
+          "legendFormat": "Write lag",
           "refId": "A"
         },
         {
@@ -1352,8 +1473,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "cnpg_pg_stat_replication_flush_diff_bytes{namespace=~\"$namespace\",application_name=\"klio\"}",
-          "legendFormat": "{{pod}} flush lag",
+          "expr": "max(cnpg_pg_stat_replication_flush_diff_bytes{namespace=\"$namespace\",pod=~\"$cluster-[0-9]+\",application_name=\"klio\"})",
+          "legendFormat": "Flush lag",
           "refId": "B"
         }
       ]
@@ -1417,8 +1538,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "cnpg_pg_stat_replication_write_lag_seconds{namespace=~\"$namespace\",application_name=\"klio\"}",
-          "legendFormat": "{{pod}} write lag",
+          "expr": "max(cnpg_pg_stat_replication_write_lag_seconds{namespace=\"$namespace\",pod=~\"$cluster-[0-9]+\",application_name=\"klio\"})",
+          "legendFormat": "Write lag",
           "refId": "A"
         },
         {
@@ -1427,8 +1548,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "cnpg_pg_stat_replication_flush_lag_seconds{namespace=~\"$namespace\",application_name=\"klio\"}",
-          "legendFormat": "{{pod}} flush lag",
+          "expr": "max(cnpg_pg_stat_replication_flush_lag_seconds{namespace=\"$namespace\",pod=~\"$cluster-[0-9]+\",application_name=\"klio\"})",
+          "legendFormat": "Flush lag",
           "refId": "B"
         }
       ]
@@ -1492,9 +1613,19 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (tier) (rate(klio_server_wal_written_size_bytes_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "{{tier}}",
+          "expr": "sum(rate(klio_server_wal_written_size_bytes_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier1\"}[$__rate_interval]))",
+          "legendFormat": "Tier 1 (Local)",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(klio_server_wal_written_size_bytes_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier2\"}[$__rate_interval]))",
+          "legendFormat": "Tier 2 (S3)",
+          "refId": "B"
         }
       ]
     },
@@ -1557,9 +1688,19 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum by (tier) (rate(klio_server_wal_written_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "{{tier}}",
+          "expr": "sum(rate(klio_server_wal_written_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier1\"}[$__rate_interval]))",
+          "legendFormat": "Tier 1 (Local)",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(klio_server_wal_written_total{namespace=\"$namespace\",cluster_name=\"$cluster\",tier=\"tier2\"}[$__rate_interval]))",
+          "legendFormat": "Tier 2 (S3)",
+          "refId": "B"
         }
       ]
     },
@@ -1782,7 +1923,38 @@
           },
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "WAL Dead-Letter"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Backup Dead-Letter"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1806,9 +1978,39 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "klio_server_queue_messages{namespace=~\"$namespace\"}",
-          "legendFormat": "{{stream}}",
+          "expr": "sum(klio_server_queue_messages{namespace=\"$namespace\",stream=\"klio-wal-stream\"})",
+          "legendFormat": "WAL Queue",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_queue_messages{namespace=\"$namespace\",stream=\"klio-backup-stream\"})",
+          "legendFormat": "Backup Queue",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_queue_messages{namespace=\"$namespace\",stream=\"klio-dlq-wal-stream\"})",
+          "legendFormat": "WAL Dead-Letter",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_queue_messages{namespace=\"$namespace\",stream=\"klio-dlq-backup-stream\"})",
+          "legendFormat": "Backup Dead-Letter",
+          "refId": "D"
         }
       ]
     },
@@ -1871,9 +2073,39 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "klio_server_queue_bytes{namespace=~\"$namespace\"}",
-          "legendFormat": "{{stream}}",
+          "expr": "sum(klio_server_queue_bytes{namespace=\"$namespace\",stream=\"klio-wal-stream\"})",
+          "legendFormat": "WAL Queue",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_queue_bytes{namespace=\"$namespace\",stream=\"klio-backup-stream\"})",
+          "legendFormat": "Backup Queue",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_queue_bytes{namespace=\"$namespace\",stream=\"klio-dlq-wal-stream\"})",
+          "legendFormat": "WAL Dead-Letter",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(klio_server_queue_bytes{namespace=\"$namespace\",stream=\"klio-dlq-backup-stream\"})",
+          "legendFormat": "Backup Dead-Letter",
+          "refId": "D"
         }
       ]
     },
@@ -1936,8 +2168,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max by (persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"$namespace\",persistentvolumeclaim=~\"klio-.*\"})",
-          "legendFormat": "{{persistentvolumeclaim}} used",
+          "expr": "max(kubelet_volume_stats_used_bytes{namespace=\"$namespace\",persistentvolumeclaim=~\"klio-.*\"})",
+          "legendFormat": "Used",
           "refId": "A"
         },
         {
@@ -1946,8 +2178,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max by (persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{namespace=~\"$namespace\",persistentvolumeclaim=~\"klio-.*\"})",
-          "legendFormat": "{{persistentvolumeclaim}} capacity",
+          "expr": "max(kubelet_volume_stats_capacity_bytes{namespace=\"$namespace\",persistentvolumeclaim=~\"klio-.*\"})",
+          "legendFormat": "Capacity",
           "refId": "B"
         }
       ]
@@ -1991,7 +2223,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "cpu cores"
+              "options": "CPU"
             },
             "properties": [
               {
@@ -2032,8 +2264,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(container_memory_working_set_bytes{namespace=~\"$namespace\",pod=~\"klio-server-.*\",container=\"server\"})",
-          "legendFormat": "memory working set",
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"klio-server-.*\",container=\"server\"})",
+          "legendFormat": "Memory",
           "refId": "A"
         },
         {
@@ -2042,8 +2274,8 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod=~\"klio-server-.*\",container=\"server\"}[$__rate_interval]))",
-          "legendFormat": "cpu cores",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",pod=~\"klio-server-.*\",container=\"server\"}[$__rate_interval]))",
+          "legendFormat": "CPU",
           "refId": "B"
         }
       ]
