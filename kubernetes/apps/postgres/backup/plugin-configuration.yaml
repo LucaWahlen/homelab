@@ -1,0 +1,55 @@
+apiVersion: klio.cnpg.io/v1alpha1
+kind: PluginConfiguration
+metadata:
+  name: klio
+spec:
+  serverAddress: klio-server.postgres
+  clusterName: postgres
+  tls:
+    clientIdentity:
+      volume:
+        secret:
+          secretName: postgres-klio-user
+      certPath: tls.crt
+      keyPath: tls.key
+    serverCa:
+      volume:
+        secret:
+          secretName: klio-server-ca
+          items:
+            - key: ca.crt
+              path: ca.crt
+      path: ca.crt
+  tier1:
+    retention:
+      recoveryWindowDays: 14
+  tier2:
+    enableBackup: true
+    enableRecovery: true
+    retention:
+      recoveryWindowDays: 30
+  containers:
+    - name: klio-plugin
+      env:
+        - name: OTEL_SERVICE_NAME
+          value: klio-plugin
+        - name: OTEL_METRICS_EXPORTER
+          value: prometheus
+        - name: OTEL_EXPORTER_PROMETHEUS_HOST
+          value: 0.0.0.0
+        - name: OTEL_EXPORTER_PROMETHEUS_PORT
+          value: "9464"
+        - name: OTEL_TRACES_EXPORTER
+          value: none
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+      ports:
+        - name: klio-metrics
+          containerPort: 9464
+          protocol: TCP
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi

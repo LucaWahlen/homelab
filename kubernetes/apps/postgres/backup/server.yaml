@@ -1,0 +1,87 @@
+apiVersion: klio.cnpg.io/v1alpha1
+kind: Server
+metadata:
+  name: klio-server
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  image: ghcr.io/cloudnative-pg/klio:v0.1.2
+  tls:
+    serverIdentity:
+      volume:
+        secret:
+          secretName: klio-server-tls
+      certPath: tls.crt
+      keyPath: tls.key
+    clientCa:
+      volume:
+        secret:
+          secretName: klio-client-ca
+          items:
+            - key: ca.crt
+              path: ca.crt
+      path: ca.crt
+  storage:
+    pvcTemplate:
+      storageClassName: openebs-lvm-retain
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 40Gi
+  tier1:
+    encryption:
+      volume:
+        secret:
+          secretName: klio-age
+      keyPath: encryption-key.age
+      identityPath: identity.txt
+    compression:
+      algorithm: zstd
+  tier2:
+    encryption:
+      volume:
+        secret:
+          secretName: klio-age
+      keyPath: encryption-key.age
+      identityPath: identity.txt
+    compression:
+      algorithm: zstd-better-compression
+    s3:
+      bucketName: luca-backups
+      prefix: klio
+      endpoint: https://s3.homedrive.dev
+      region: us-east-1
+      accessKeyId:
+        name: tommy-s3
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: tommy-s3
+        key: ACCESS_SECRET_KEY
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: klio-server
+            - name: OTEL_METRICS_EXPORTER
+              value: prometheus
+            - name: OTEL_EXPORTER_PROMETHEUS_HOST
+              value: 0.0.0.0
+            - name: OTEL_EXPORTER_PROMETHEUS_PORT
+              value: "9464"
+            - name: OTEL_TRACES_EXPORTER
+              value: none
+            - name: OTEL_LOGS_EXPORTER
+              value: none
+          ports:
+            - name: metrics
+              containerPort: 9464
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 512Mi

@@ -1,0 +1,96 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: klio-selfsigned-issuer
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: klio-client-ca
+spec:
+  commonName: klio-client-ca
+  secretName: klio-client-ca
+  duration: 2160h
+  renewBefore: 360h
+  isCA: true
+  usages:
+    - cert sign
+  issuerRef:
+    name: klio-selfsigned-issuer
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: klio-client-ca-issuer
+spec:
+  ca:
+    secretName: klio-client-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: klio-server-ca
+spec:
+  commonName: klio-server-ca
+  secretName: klio-server-ca
+  duration: 2160h
+  renewBefore: 360h
+  isCA: true
+  usages:
+    - cert sign
+  issuerRef:
+    name: klio-selfsigned-issuer
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: klio-server-ca-issuer
+spec:
+  ca:
+    secretName: klio-server-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: klio-server-tls
+spec:
+  secretName: klio-server-tls
+  commonName: klio-server
+  dnsNames:
+    - klio-server
+    - klio-server.postgres
+    - klio-server.postgres.svc
+    - klio-server.postgres.svc.cluster.local
+  duration: 2160h
+  renewBefore: 360h
+  isCA: false
+  usages:
+    - server auth
+  issuerRef:
+    name: klio-server-ca-issuer
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: postgres-klio-user
+spec:
+  secretName: postgres-klio-user
+  # Host part must match clusterName in PluginConfiguration.
+  commonName: klio@postgres
+  duration: 2160h
+  renewBefore: 360h
+  isCA: false
+  usages:
+    - client auth
+  issuerRef:
+    name: klio-client-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

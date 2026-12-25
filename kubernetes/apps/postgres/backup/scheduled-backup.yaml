@@ -1,15 +1,14 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: tommy-s3
+  name: klio
 spec:
   schedule: "0 0 2 * * *"
   immediate: true
   backupOwnerReference: none
   method: plugin
+  target: primary
   cluster:
     name: postgres
   pluginConfiguration:
-    name: barman-cloud.cloudnative-pg.io
-    parameters:
-      barmanObjectName: tommy-s3
+    name: klio.cnpg.io

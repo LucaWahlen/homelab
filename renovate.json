@@ -87,6 +87,11 @@
       "automerge": false
     },
     {
+      "description": "Keep Klio operator chart and server image in sync",
+      "matchPackageNames": ["klio-operator-chart", "ghcr.io/cloudnative-pg/klio"],
+      "groupName": "klio"
+    },
+    {
       "description": "Debian cloud image: the release directory is the version, newest wins",
       "matchDatasources": ["custom.debian-cloud-image"],
       "extractVersion": "^(?<version>\\d{8}-\\d+)/?$",

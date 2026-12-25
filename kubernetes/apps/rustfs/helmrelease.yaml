@@ -35,7 +35,7 @@ spec:
         obs_log_directory: ""
     storageclass:
       name: openebs-lvm
-      dataStorageSize: 100Gi
+      dataStorageSize: 10Gi
     resources:
       requests:
         cpu: 25m

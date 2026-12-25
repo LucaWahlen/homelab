@@ -19,10 +19,10 @@ spec:
       secret:
         name: admin-credentials
   plugins:
-    - name: barman-cloud.cloudnative-pg.io
-      isWALArchiver: true
+    - name: klio.cnpg.io
+      enabled: true
       parameters:
-        barmanObjectName: tommy-s3
+        pluginConfigurationRef: klio
   storage:
     storageClass: openebs-lvm
     size: 10Gi
@@ -34,6 +34,7 @@ spec:
       memory: 1Gi
   postgresql:
     pg_hba:
+      - local replication all peer map=local
       - hostssl sameuser all all scram-sha-256
       - hostssl all admin all scram-sha-256
       - host all all all reject

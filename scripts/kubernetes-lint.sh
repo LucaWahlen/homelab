@@ -29,10 +29,11 @@ k8s_version=$(yq '.k3s_version' ansible/inventory/group_vars/all.yml)
 k8s_version=${k8s_version#v}
 k8s_version=${k8s_version%%+*}
 
-# Skip CustomResourceDefinition (no upstream schema) and VLAgent (CRD catalog lags k8sCollector).
+# Skip CustomResourceDefinition (no upstream schema), VLAgent (CRD catalog lags k8sCollector),
+# and Klio CRDs (not yet in datreeio/CRDs-catalog).
 kubeconform -strict -summary \
     -kubernetes-version "$k8s_version" \
-    -skip CustomResourceDefinition,VLAgent \
+    -skip CustomResourceDefinition,VLAgent,Server,PluginConfiguration \
     -schema-location default \
     -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
     "$rendered"
