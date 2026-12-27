@@ -2,19 +2,57 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-rendered=$(mktemp "${TMPDIR:-/tmp}/flate-manifests-XXXXXX.yaml")
-trap 'rm -f "$rendered"' EXIT
-
-flate build all --path ./kubernetes >"$rendered"
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+manifests="$workdir/manifests.yaml"
+rendered="$workdir/rendered.yaml"
 
 k8s_version=$(yq '.k3s_version' ansible/inventory/group_vars/all.yml)
 k8s_version=${k8s_version#v}
 k8s_version=${k8s_version%%+*}
 
-# Skip CustomResourceDefinition (no upstream schema) and VLAgent (CRD catalog lags k8sCollector).
+build() {
+    echo "---"
+    kustomize build "$1"
+}
+
+render_release() {
+    local release=$1 name namespace chart version repo url
+    name=$(yq '.metadata.name' "$release")
+    namespace=$(yq '.metadata.namespace' "$release")
+    chart=$(yq '.spec.chart.spec.chart' "$release")
+    version=$(yq '.spec.chart.spec.version' "$release")
+    repo=$(yq '.spec.chart.spec.sourceRef.name' "$release")
+    url=$(repo=$repo yq -N 'select(.kind == "HelmRepository" and .metadata.name == strenv(repo)) | .spec.url' "$manifests")
+
+    echo "---"
+    yq '.spec.values // {}' "$release" |
+        helm template "$name" "$chart" --repo "$url" --version "$version" --namespace "$namespace" \
+            --kube-version "$k8s_version" --skip-tests --values -
+}
+
+# Build the same paths that Flux applies.
+build kubernetes/flux-system >"$manifests"
+build kubernetes/root >"$workdir/root.yaml"
+cat "$workdir/root.yaml" >>"$manifests"
+yq -N 'select(.kind == "Kustomization") | .spec.path' "$workdir/root.yaml" >"$workdir/paths"
+while IFS= read -r path; do
+    build "$path" >>"$manifests"
+done <"$workdir/paths"
+
+mkdir "$workdir/releases"
+(cd "$workdir/releases" && yq -s '.metadata.name' 'select(.kind == "HelmRelease")' "$manifests")
+
+cp "$manifests" "$rendered"
+for release in "$workdir"/releases/*; do
+    render_release "$release" >>"$rendered"
+done
+
+# Skip CustomResourceDefinition (no upstream schema), VLAgent (CRD catalog lags k8sCollector),
+# and Secret (the sops field is not part of the schema).
 kubeconform -strict -summary \
     -kubernetes-version "$k8s_version" \
-    -skip CustomResourceDefinition,VLAgent \
+    -skip CustomResourceDefinition,VLAgent,Secret \
     -schema-location default \
     -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
     "$rendered"

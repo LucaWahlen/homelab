@@ -1,8 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "customManagers:dockerfileVersions", "helpers:pinGitHubActionDigests"],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "labels": ["dependencies"],
   "platformAutomerge": true,
+  "nix": {
+    "enabled": true,
+    "lockFileMaintenance": {
+      "enabled": true,
+      "automerge": true
+    }
+  },
   "kubernetes": {
     "managerFilePatterns": ["/^kubernetes/.+\\.yaml$/"]
   },
@@ -71,17 +78,8 @@
       "enabled": false
     },
     {
-      "matchFileNames": [".devcontainer/**"],
-      "groupName": "devcontainer"
-    },
-    {
-      "description": "Keep the Flux CLI pin and the in-cluster components in sync (after the devcontainer rule so it wins)",
-      "matchPackageNames": ["fluxcd/flux2"],
-      "groupName": "flux"
-    },
-    {
-      "description": "Cluster and kubectl together, one minor at a time",
-      "matchPackageNames": ["k3s-io/k3s", "kubernetes/kubernetes"],
+      "description": "Upgrade the cluster one minor at a time",
+      "matchPackageNames": ["k3s-io/k3s"],
       "groupName": "kubernetes",
       "separateMultipleMinor": true,
       "automerge": false
