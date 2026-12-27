@@ -15,24 +15,11 @@
       }
     ]
   },
-  "description": "CloudNativePG cluster health, per-instance status, Klio backup summary, and PostgreSQL workload metrics.",
+  "description": "CloudNativePG cluster health, per-instance status, Barman Cloud S3 backup storage by location, and PostgreSQL workload metrics.",
   "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
-  "links": [
-    {
-      "asDropdown": false,
-      "icon": "external link",
-      "includeVars": true,
-      "keepTime": true,
-      "tags": [],
-      "targetBlank": false,
-      "title": "Klio Backups",
-      "tooltip": "Open Klio backup & WAL streaming dashboard for this cluster",
-      "type": "link",
-      "url": "/d/klio"
-    }
-  ],
+  "links": [],
   "panels": [
     {
       "id": 1,
@@ -686,7 +673,7 @@
       "id": 11,
       "type": "stat",
       "title": "Last Base Backup",
-      "description": "Time elapsed since the most recent completed Klio Tier 1 base backup.",
+      "description": "Time elapsed since the most recent completed Klio base backup on Tier 1 (local) and Tier 2 (S3).",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -735,10 +722,10 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value",
+        "textMode": "value_and_name",
         "wideLayout": true,
         "showPercentChange": false,
-        "orientation": "auto"
+        "orientation": "horizontal"
       },
       "targets": [
         {
@@ -748,7 +735,20 @@
           },
           "editorMode": "code",
           "expr": "time() - max(klio_server_backup_latest_backup_completion_time_seconds{cluster_name=~\"$cluster\",tier=\"tier1\"} > 0)",
+          "legendFormat": "Tier 1",
           "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "time() - max(klio_server_backup_latest_backup_completion_time_seconds{cluster_name=~\"$cluster\",tier=\"tier2\"} > 0)",
+          "legendFormat": "Tier 2",
+          "refId": "B",
           "range": false,
           "instant": true
         }
@@ -757,8 +757,8 @@
     {
       "id": 12,
       "type": "stat",
-      "title": "Last WAL (Tier 1)",
-      "description": "Time elapsed since Klio Tier 1 last persisted a streamed WAL segment.",
+      "title": "Last WAL",
+      "description": "Time elapsed since the latest WAL segment was written to Tier 1 (local) and relayed to Tier 2 (S3).",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -791,8 +791,7 @@
                 "value": 1800
               }
             ]
-          },
-          "noValue": "No WALs"
+          }
         },
         "overrides": []
       },
@@ -807,10 +806,10 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value",
+        "textMode": "value_and_name",
         "wideLayout": true,
         "showPercentChange": false,
-        "orientation": "auto"
+        "orientation": "horizontal"
       },
       "targets": [
         {
@@ -820,7 +819,20 @@
           },
           "editorMode": "code",
           "expr": "time() - max(klio_server_wal_latest_written_time_seconds{cluster_name=~\"$cluster\",tier=\"tier1\"} > 0)",
+          "legendFormat": "Tier 1",
           "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "time() - max(klio_server_wal_latest_written_time_seconds{cluster_name=~\"$cluster\",tier=\"tier2\"} > 0)",
+          "legendFormat": "Tier 2",
+          "refId": "B",
           "range": false,
           "instant": true
         }
@@ -829,8 +841,8 @@
     {
       "id": 13,
       "type": "stat",
-      "title": "Retained Backups (T2)",
-      "description": "Number of complete encrypted PostgreSQL base backups retained on Klio Tier 2 (off-site S3).",
+      "title": "Total S3 Backup Size",
+      "description": "Total bytes stored across all configured S3 backup locations (base backups + WAL archive).",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -843,7 +855,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "bytes",
           "color": {
             "mode": "thresholds"
           },
@@ -851,21 +863,11 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "blue",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "green",
-                "value": 2
               }
             ]
-          },
-          "decimals": 0,
-          "noValue": "0"
+          }
         },
         "overrides": []
       },
@@ -892,10 +894,10 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(klio_server_backup_backups{cluster_name=~\"$cluster\",tier=\"tier2\"})",
+          "expr": "sum(cnpg_s3_backup_location_size_bytes{job=\"postgres-backup\"})",
           "refId": "A",
-          "range": false,
-          "instant": true
+          "range": true,
+          "instant": false
         }
       ]
     },
@@ -1480,6 +1482,1474 @@
       ]
     },
     {
+      "id": 30,
+      "type": "row",
+      "title": "Backups & S3 Storage",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "Total S3 Storage Used",
+      "description": "Combined storage used across all S3 backup locations.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(cnpg_s3_backup_location_size_bytes{job=\"postgres-backup\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "Base Backups Size",
+      "description": "Storage used by physical base backup tarballs across all S3 locations.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(cnpg_s3_backup_size_bytes{job=\"postgres-backup\",kind=\"base\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "title": "WAL Archive Size",
+      "description": "Storage used by compressed WAL segments across all S3 locations.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(cnpg_s3_backup_size_bytes{job=\"postgres-backup\",kind=\"wal\"})",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "title": "S3 Locations Reachable",
+      "description": "Number of configured S3 backup locations responding to ListObjectsV2.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(cnpg_s3_backup_scrape_success{job=\"postgres-backup\"})",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "stat",
+      "title": "First Recoverability Point",
+      "description": "Earliest retained Tier 2 (S3) Klio base backup completion time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocal",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No backups"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max(klio_server_backup_oldest_backup_completion_time_seconds{cluster_name=~\"$cluster\",tier=\"tier2\"} > 0) * 1000",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "stat",
+      "title": "Last Failed Backup",
+      "description": "Timestamp of the last failed backup reported by the Klio plugin (None when no failure).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 18,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocal",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "None",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "noValue": "None"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max(klio_plugin_backup_latest_failure_time_seconds{cluster_name=~\"$cluster\"}) * 1000",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "type": "table",
+      "title": "S3 Backup Locations",
+      "description": "Configured Klio Tier 2 S3 backup locations, their endpoints, retention windows, retained Tier 2 base backup count, and storage breakdown (Base vs WAL vs Total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 16,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          },
+          "noValue": "\u2013"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Location"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Endpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 195
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Destination"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retention"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Reachable",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "Error",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Base Backups"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Base Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "WAL Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Objects"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last Write"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Total Size",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (location, endpoint, destination, retention) (cnpg_s3_backup_scrape_success{job=\"postgres-backup\"})",
+          "refId": "status",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(max by (location, endpoint, destination, retention) (cnpg_s3_backup_scrape_success{job=\"postgres-backup\"}) * 0 + 1) * on() group_left() max(klio_server_backup_backups{cluster_name=~\"$cluster\",tier=\"tier2\"})",
+          "refId": "bases",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (location, endpoint, destination, retention) (cnpg_s3_backup_size_bytes{job=\"postgres-backup\",kind=\"base\"})",
+          "refId": "basesize",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (location, endpoint, destination, retention) (cnpg_s3_backup_size_bytes{job=\"postgres-backup\",kind=\"wal\"})",
+          "refId": "walsize",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (location, endpoint, destination, retention) (cnpg_s3_backup_location_size_bytes{job=\"postgres-backup\"})",
+          "refId": "totalsize",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (location, endpoint, destination, retention) (cnpg_s3_backup_location_objects{job=\"postgres-backup\"})",
+          "refId": "objects",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (location, endpoint, destination, retention) (cnpg_s3_backup_last_modified_timestamp_seconds{job=\"postgres-backup\"} > 0) * 1000",
+          "refId": "lastwrite",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "location": 0,
+              "endpoint": 1,
+              "destination": 2,
+              "retention": 3,
+              "Value #status": 4,
+              "Value #bases": 5,
+              "Value #basesize": 6,
+              "Value #walsize": 7,
+              "Value #totalsize": 8,
+              "Value #objects": 9,
+              "Value #lastwrite": 10
+            },
+            "renameByName": {
+              "location": "Location",
+              "endpoint": "Endpoint",
+              "destination": "Destination",
+              "retention": "Retention",
+              "Value #status": "Status",
+              "Value #bases": "Base Backups",
+              "Value #basesize": "Base Size",
+              "Value #walsize": "WAL Size",
+              "Value #totalsize": "Total Size",
+              "Value #objects": "Objects",
+              "Value #lastwrite": "Last Write"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "type": "bargauge",
+      "title": "Storage by S3 Location",
+      "description": "Comparison of total backup bytes stored on each S3 location.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 22,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "continuous-BlPu"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sort_desc(max by (location, destination) (cnpg_s3_backup_location_size_bytes{job=\"postgres-backup\"}))",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "legendFormat": "{{location}} ({{destination}})"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "timeseries",
+      "title": "S3 Backup Storage Evolution",
+      "description": "Evolution of total backup storage and storage per S3 location over time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "total across all locations"
+            },
+            "properties": [
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(cnpg_s3_backup_location_size_bytes{job=\"postgres-backup\"})",
+          "legendFormat": "total across all locations",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (location, destination) (cnpg_s3_backup_location_size_bytes{job=\"postgres-backup\"})",
+          "legendFormat": "{{location}} ({{destination}})",
+          "range": true,
+          "instant": false,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "S3 Storage Breakdown (Base Backups vs WAL)",
+      "description": "Stacked storage evolution showing base backups versus archived WAL segments per S3 location.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (location, kind) (cnpg_s3_backup_size_bytes{job=\"postgres-backup\",kind=~\"base|wal\"})",
+          "legendFormat": "{{location}} \u2013 {{kind}}",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "type": "row",
+      "title": "Tier 1 vs Tier 2",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 101,
+      "type": "timeseries",
+      "title": "Backups Retained per Tier",
+      "description": "Number of complete Klio PostgreSQL backups retained on Tier 1 (local PVC) and Tier 2 (S3).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (tier) (klio_server_backup_backups{namespace=~\"$namespace\",cluster_name=~\"$cluster\"})",
+          "legendFormat": "{{tier}}",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "type": "timeseries",
+      "title": "WAL Files Written Rate per Tier",
+      "description": "Rate of WAL files ingested on Tier 1 and relayed to Tier 2.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 38,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (tier) (rate(klio_server_wal_written_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\"}[$__rate_interval]))",
+          "legendFormat": "{{tier}}",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "type": "timeseries",
+      "title": "Latest WAL Age per Tier",
+      "description": "Time elapsed since the most recent WAL file was written on Tier 1 and Tier 2.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 38,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "time() - max by (tier) (klio_server_wal_latest_written_time_seconds{namespace=~\"$namespace\",cluster_name=~\"$cluster\"} > 0)",
+          "legendFormat": "{{tier}}",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "type": "timeseries",
+      "title": "Tier 1 Local PVC Usage (Klio)",
+      "description": "Disk space used on the Klio Tier 1 local PersistentVolumeClaim.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "max by (persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\",namespace=\"$namespace\",persistentvolumeclaim=~\"klio-.*\"})",
+          "legendFormat": "{{persistentvolumeclaim}} used",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "type": "timeseries",
+      "title": "Tier 2 Backup Relays & Verifications",
+      "description": "Backup relays to Tier 2 and backup verifications across Tier 1 and Tier 2 over time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 46,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(klio_server_backup_relay_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "relay success",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(klio_server_backup_relay_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"failure\"}[$__rate_interval]))",
+          "legendFormat": "relay failure",
+          "range": true,
+          "instant": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (tier) (increase(klio_server_backup_verifications_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}[$__rate_interval]))",
+          "legendFormat": "verify {{tier}} success",
+          "range": true,
+          "instant": false,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (tier) (increase(klio_server_backup_verifications_total{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"failure\"}[$__rate_interval]))",
+          "legendFormat": "verify {{tier}} failure",
+          "range": true,
+          "instant": false,
+          "refId": "D"
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "type": "timeseries",
+      "title": "Tier 2 WAL Upload Duration (Percentiles)",
+      "description": "p50, p90, and p99 duration of WAL file uploads from Tier 1 to Tier 2 S3.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 46,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ns",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(klio_server_wal_upload_duration_nanoseconds_bucket{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}[$__rate_interval])))",
+          "legendFormat": "p50",
+          "range": true,
+          "instant": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum by (le) (rate(klio_server_wal_upload_duration_nanoseconds_bucket{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}[$__rate_interval])))",
+          "legendFormat": "p90",
+          "range": true,
+          "instant": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(klio_server_wal_upload_duration_nanoseconds_bucket{namespace=~\"$namespace\",cluster_name=~\"$cluster\",outcome=\"success\"}[$__rate_interval])))",
+          "legendFormat": "p99",
+          "range": true,
+          "instant": false,
+          "refId": "C"
+        }
+      ]
+    },
+    {
       "id": 50,
       "type": "row",
       "title": "Workload & Performance",
@@ -1487,7 +2957,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 54,
         "w": 24,
         "h": 1
       }
@@ -1503,7 +2973,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 55,
         "w": 12,
         "h": 8
       },
@@ -1571,7 +3041,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 18,
+        "y": 55,
         "w": 12,
         "h": 8
       },
@@ -1639,7 +3109,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 63,
         "w": 12,
         "h": 8
       },
@@ -1707,7 +3177,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 26,
+        "y": 63,
         "w": 12,
         "h": 8
       },
@@ -1787,7 +3257,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 71,
         "w": 12,
         "h": 8
       },
@@ -1867,7 +3337,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 34,
+        "y": 71,
         "w": 12,
         "h": 8
       },
@@ -1968,7 +3438,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 79,
         "w": 24,
         "h": 1
       }
@@ -1984,7 +3454,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 80,
         "w": 8,
         "h": 8
       },
@@ -2052,7 +3522,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 43,
+        "y": 80,
         "w": 8,
         "h": 8
       },
@@ -2133,7 +3603,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 43,
+        "y": 80,
         "w": 8,
         "h": 8
       },
@@ -2205,15 +3675,15 @@
     {
       "id": 64,
       "type": "timeseries",
-      "title": "WAL Segments",
-      "description": "Number of WAL segment files currently present in pg_wal per PostgreSQL instance.",
+      "title": "WAL Segment Count & Archive Queue",
+      "description": "Total WAL segments on disk and WAL archive queue status (ready vs done).",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 88,
         "w": 8,
         "h": 8
       },
@@ -2263,29 +3733,55 @@
           },
           "editorMode": "code",
           "expr": "cnpg_collector_pg_wal{pod=~\"$instances\",namespace=~\"$namespace\",value=\"count\"}",
-          "legendFormat": "{{pod}} WAL files",
+          "legendFormat": "{{pod}} total WAL files",
+          "range": true,
+          "instant": false,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "cnpg_collector_pg_wal_archive_status{value=\"ready\",namespace=~\"$namespace\",pod=~\"$instances\"}",
+          "legendFormat": "{{pod}} archive ready",
+          "range": true,
+          "instant": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "cnpg_collector_pg_wal_archive_status{value=\"done\",namespace=~\"$namespace\",pod=~\"$instances\"}",
+          "legendFormat": "{{pod}} archive done",
+          "range": true,
+          "instant": false,
+          "refId": "C"
         }
       ]
     },
     {
       "id": 65,
       "type": "timeseries",
-      "title": "Klio WAL Streaming Lag (Bytes)",
-      "description": "WAL bytes written on the PostgreSQL primary that Klio has not yet written/flushed to Tier 1.",
+      "title": "WAL Archiver Rate & Archive Age",
+      "description": "Rate of archived/failed WAL files and seconds since last WAL archival.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
       "gridPos": {
         "x": 8,
-        "y": 51,
+        "y": 88,
         "w": 8,
         "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
@@ -2328,8 +3824,10 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "cnpg_pg_stat_replication_write_diff_bytes{namespace=~\"$namespace\",application_name=\"klio\",pod=~\"$instances\"}",
-          "legendFormat": "{{pod}} write diff",
+          "expr": "cnpg_pg_stat_archiver_seconds_since_last_archival{namespace=~\"$namespace\",pod=~\"$instances\"}",
+          "legendFormat": "{{pod}} last archive age",
+          "range": true,
+          "instant": false,
           "refId": "A"
         },
         {
@@ -2338,8 +3836,10 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "cnpg_pg_stat_replication_flush_diff_bytes{namespace=~\"$namespace\",application_name=\"klio\",pod=~\"$instances\"}",
-          "legendFormat": "{{pod}} flush diff",
+          "expr": "rate(cnpg_pg_stat_archiver_failed_count{namespace=~\"$namespace\",pod=~\"$instances\"}[$__rate_interval])",
+          "legendFormat": "{{pod}} failed / s",
+          "range": true,
+          "instant": false,
           "refId": "B"
         }
       ]
@@ -2355,7 +3855,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 51,
+        "y": 88,
         "w": 8,
         "h": 8
       },
@@ -2417,7 +3917,7 @@
           },
           "editorMode": "code",
           "expr": "cnpg_pg_stat_replication_write_lag_seconds{namespace=~\"$namespace\",pod=~\"$instances\"}",
-          "legendFormat": "{{pod}} \u2192 {{application_name}} write lag",
+          "legendFormat": "{{pod}} write lag",
           "range": true,
           "instant": false,
           "refId": "B"
@@ -2429,7 +3929,7 @@
           },
           "editorMode": "code",
           "expr": "cnpg_pg_stat_replication_flush_lag_seconds{namespace=~\"$namespace\",pod=~\"$instances\"}",
-          "legendFormat": "{{pod}} \u2192 {{application_name}} flush lag",
+          "legendFormat": "{{pod}} flush lag",
           "range": true,
           "instant": false,
           "refId": "C"
@@ -2441,7 +3941,7 @@
           },
           "editorMode": "code",
           "expr": "cnpg_pg_stat_replication_replay_lag_seconds{namespace=~\"$namespace\",pod=~\"$instances\"}",
-          "legendFormat": "{{pod}} \u2192 {{application_name}} replay lag",
+          "legendFormat": "{{pod}} replay lag",
           "range": true,
           "instant": false,
           "refId": "D"
@@ -2455,7 +3955,7 @@
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 96,
         "w": 24,
         "h": 1
       },
@@ -2471,7 +3971,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 60,
+            "y": 97,
             "w": 14,
             "h": 9
           },
@@ -2557,7 +4057,7 @@
           },
           "gridPos": {
             "x": 14,
-            "y": 60,
+            "y": 97,
             "w": 10,
             "h": 9
           },
@@ -2671,7 +4171,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 69,
+            "y": 106,
             "w": 6,
             "h": 4
           },
@@ -2738,7 +4238,7 @@
           },
           "gridPos": {
             "x": 6,
-            "y": 69,
+            "y": 106,
             "w": 6,
             "h": 4
           },
@@ -2805,7 +4305,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 69,
+            "y": 106,
             "w": 6,
             "h": 4
           },
@@ -2872,7 +4372,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 69,
+            "y": 106,
             "w": 6,
             "h": 4
           },
@@ -2939,7 +4439,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 73,
+            "y": 110,
             "w": 12,
             "h": 7
           },
@@ -3007,7 +4507,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 73,
+            "y": 110,
             "w": 12,
             "h": 7
           },

@@ -37,3 +37,22 @@ spec:
       relabelConfigs:
         - targetLabel: job
           replacement: klio-server
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: postgres-backup
+spec:
+  namespaceSelector:
+    matchNames:
+      - postgres
+  selector:
+    matchLabels:
+      app: postgres-backup-exporter
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 1m
+      scrapeTimeout: 30s
+      relabelConfigs:
+        - targetLabel: job
+          replacement: postgres-backup

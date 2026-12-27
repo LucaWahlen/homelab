@@ -7,3 +7,4 @@ resources:
   - server.yaml
   - plugin-configuration.yaml
   - scheduled-backup.yaml
+  - exporter.yaml
