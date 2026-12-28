@@ -7,7 +7,7 @@ metadata:
 spec:
   instances: 2
   primaryUpdateMethod: switchover
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-bookworm@sha256:87083f78e363db768ec87960b94886c28fcc362581722dec4f6253f1bdf67695
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-bookworm@sha256:b4a8ce358648eddb037a62e9be3e9f6c0405e03259b8dfa77f971add775700c5
   enableSuperuserAccess: false
   certificates:
     serverAltDNSNames:
