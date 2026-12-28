@@ -1,0 +1,10 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: opengames
+spec:
+  cluster:
+    name: postgres
+  name: opengames
+  owner: opengames
+  databaseReclaimPolicy: retain

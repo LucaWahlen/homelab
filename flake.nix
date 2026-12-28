@@ -27,6 +27,7 @@
               age
               sops
 
+              cmctl
               fluxcd
               k9s
               kubectl

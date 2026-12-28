@@ -5,7 +5,7 @@ metadata:
   labels:
     app: bedrock
 spec:
-  replicas: 2
+  replicas: 1
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
@@ -44,7 +44,7 @@ spec:
               app: bedrock
       containers:
         - name: bedrock
-          image: ghcr.io/lucawahlen/bedrock:nightly@sha256:14b8c0c4c305d517925412508d8320d89a6052d611e345df261d6b7da0926eb5
+          image: ghcr.io/lucawahlen/bedrock:nightly@sha256:4f9754064381edd1661c5bc435286abd95cbff88a4ebd6334da7e55df50a3215
           env:
             # Kubernetes sets HOSTNAME to the pod name; Next.js binds to it unless overridden.
             - name: HOSTNAME

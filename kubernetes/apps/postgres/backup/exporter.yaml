@@ -8,7 +8,7 @@ data:
       {
         "name": "tommy-s3",
         "endpoint": "https://s3.homedrive.dev",
-        "destination": "s3://luca-backups/",
+        "destination": "s3://luca-backups/klio/",
         "retention": "30d"
       }
     ]
@@ -146,15 +146,14 @@ data:
             return resp.read()
 
 
-    def _classify_key(key: str) -> tuple[str, str | None]:
+    def _classify_key(key: str) -> str:
         parts = [p for p in key.split("/") if p]
-        for idx, part in enumerate(parts):
+        for part in parts:
             if part == "base":
-                backup_id = parts[idx + 1] if idx + 1 < len(parts) else None
-                return "base", backup_id
+                return "base"
             if part in ("wals", "wal"):
-                return "wal", None
-        return "other", None
+                return "wal"
+        return "other"
 
 
     def _parse_iso_timestamp(value: str | None) -> float:
@@ -188,7 +187,6 @@ data:
 
         sizes = {"base": 0, "wal": 0, "other": 0}
         counts = {"base": 0, "wal": 0, "other": 0}
-        base_backups: set[str] = set()
         last_modified = 0.0
 
         token: str | None = None
@@ -210,11 +208,9 @@ data:
                 if mod_ts > last_modified:
                     last_modified = mod_ts
 
-                kind, backup_id = _classify_key(key)
+                kind = _classify_key(key)
                 sizes[kind] += size
                 counts[kind] += 1
-                if backup_id:
-                    base_backups.add(backup_id)
 
             is_truncated = (root.findtext("{*}IsTruncated") or "").lower() == "true"
             if not is_truncated:
@@ -232,7 +228,6 @@ data:
             "success": 1,
             "sizes": sizes,
             "counts": counts,
-            "base_count": len(base_backups),
             "last_modified": last_modified,
         }
 
@@ -251,7 +246,6 @@ data:
         total_objs = sum(res["counts"].values())
         lines.append(f"cnpg_s3_backup_location_size_bytes{lbl} {total_size}")
         lines.append(f"cnpg_s3_backup_location_objects{lbl} {total_objs}")
-        lines.append(f"cnpg_s3_backup_base_count{lbl} {res['base_count']}")
         lines.append(f"cnpg_s3_backup_last_modified_timestamp_seconds{lbl} {res['last_modified']:.0f}")
         for kind in ("base", "wal", "other"):
             kind_lbl = _fmt_labels({**base_labels, "kind": kind})
@@ -274,8 +268,6 @@ data:
             "# TYPE cnpg_s3_backup_location_objects gauge",
             "# HELP cnpg_s3_backup_objects Objects stored in the S3 backup location by category (base, wal, other).",
             "# TYPE cnpg_s3_backup_objects gauge",
-            "# HELP cnpg_s3_backup_base_count Number of distinct base backups present in the S3 backup location.",
-            "# TYPE cnpg_s3_backup_base_count gauge",
             "# HELP cnpg_s3_backup_last_modified_timestamp_seconds Unix timestamp of the most recently modified object in the S3 location.",
             "# TYPE cnpg_s3_backup_last_modified_timestamp_seconds gauge",
         ]

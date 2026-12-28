@@ -18,6 +18,7 @@ build() {
 
 render_release() {
     local release=$1 name namespace chart version repo url
+    local -a chart_args
     name=$(yq '.metadata.name' "$release")
     namespace=$(yq '.metadata.namespace' "$release")
     chart=$(yq '.spec.chart.spec.chart' "$release")
@@ -25,17 +26,23 @@ render_release() {
     repo=$(yq '.spec.chart.spec.sourceRef.name' "$release")
     url=$(repo=$repo yq -N 'select(.kind == "HelmRepository" and .metadata.name == strenv(repo)) | .spec.url' "$manifests")
 
+    if [[ "$url" == oci://* ]]; then
+        chart_args=("${url%/}/${chart}")
+    else
+        chart_args=("$chart" --repo "$url")
+    fi
+
     echo "---"
     yq '.spec.values // {}' "$release" |
-        helm template "$name" "$chart" --repo "$url" --version "$version" --namespace "$namespace" \
+        helm template "$name" "${chart_args[@]}" --version "$version" --namespace "$namespace" \
             --kube-version "$k8s_version" --skip-tests --values -
 }
 
-# Build the same paths that Flux applies.
+# Build the same local paths that Flux applies (skipping external tenant repos).
 build kubernetes/flux-system >"$manifests"
 build kubernetes/root >"$workdir/root.yaml"
 cat "$workdir/root.yaml" >>"$manifests"
-yq -N 'select(.kind == "Kustomization") | .spec.path' "$workdir/root.yaml" >"$workdir/paths"
+yq -N 'select(.kind == "Kustomization" and .spec.sourceRef.name == "flux-system") | .spec.path' "$workdir/root.yaml" >"$workdir/paths"
 while IFS= read -r path; do
     build "$path" >>"$manifests"
 done <"$workdir/paths"
@@ -49,10 +56,10 @@ for release in "$workdir"/releases/*; do
 done
 
 # Skip CustomResourceDefinition (no upstream schema), VLAgent (CRD catalog lags k8sCollector),
-# and Secret (the sops field is not part of the schema).
+# Klio CRDs (not yet in datreeio/CRDs-catalog), and Secret (the sops field is not part of the schema).
 kubeconform -strict -summary \
     -kubernetes-version "$k8s_version" \
-    -skip CustomResourceDefinition,VLAgent,Secret \
+    -skip CustomResourceDefinition,VLAgent,Server,PluginConfiguration,Secret \
     -schema-location default \
     -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
     "$rendered"

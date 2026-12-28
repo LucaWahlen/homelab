@@ -12,7 +12,7 @@ data:
   S3_PUBLIC_URL: https://s3.lucawahlen.com/bedrock-media
   EMAIL_SENDER_NAME: Bedrock
   EMAIL_SENDER_ADDRESS: bedrock@mail.lucawahlen.com
-  SMTP_HOST: mail.lucawahlen.com
+  SMTP_HOST: smtp.resend.com
   SMTP_PORT: "465"
   SMTP_SECURE: "true"
   PWNED_PASSWORD_CHECK: "true"
