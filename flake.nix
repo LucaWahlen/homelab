@@ -14,9 +14,6 @@
         {
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
-              bashInteractive
-              coreutils
-              gnumake
               jq
               yq-go
 
@@ -27,7 +24,6 @@
               age
               sops
 
-              cmctl
               fluxcd
               k9s
               kubectl
