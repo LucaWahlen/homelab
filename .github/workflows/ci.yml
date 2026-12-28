@@ -23,19 +23,10 @@ jobs:
           # gitleaks scans the full history.
           fetch-depth: 0
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32
 
-      - name: Build devcontainer image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .devcontainer
-          load: true
-          tags: devcontainer
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Check flake
+        run: nix flake check --all-systems --no-build
 
-      # Run as root because the checkout is owned by the runner user, not vscode.
       - name: Lint
-        run: |
-          docker run --rm --user root --volume "$PWD":/work --workdir /work devcontainer \
-            sh -c "git config --global --add safe.directory /work && make lint"
+        run: nix develop --command make lint
