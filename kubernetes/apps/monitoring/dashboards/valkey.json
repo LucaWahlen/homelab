@@ -1549,13 +1549,17 @@
         "type": "datasource"
       },
       {
-        "current": {},
+        "current": {
+          "selected": true,
+          "text": "valkey",
+          "value": "valkey"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "${DS_PROM}"
         },
         "definition": "label_values(redis_up, namespace)",
-        "hide": 0,
+        "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "namespace",
@@ -1571,14 +1575,22 @@
         "useTags": false
       },
       {
-        "current": {},
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "${DS_PROM}"
         },
         "definition": "label_values(redis_up{namespace=~\"$namespace\"}, instance)",
-        "hide": 0,
-        "includeAll": false,
+        "hide": 2,
+        "includeAll": true,
         "multi": true,
         "name": "instance",
         "options": [],
