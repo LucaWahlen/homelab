@@ -54,5 +54,13 @@ data:
     log:
       format: json
 
+    redis:
+      address: valkey.valkey.svc.cluster.local:6379
+      username: blocky
+      password: file:/run/secrets/valkey-password
+      database: 0
+      # Keep DNS serving if Valkey restarts; Blocky reconnects in the background.
+      required: false
+
     prometheus:
       enable: true

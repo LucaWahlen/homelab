@@ -13,4 +13,5 @@ resources:
   - postgres.yaml
   - rustfs.yaml
   - shale.yaml
+  - valkey.yaml
   - vpn.yaml

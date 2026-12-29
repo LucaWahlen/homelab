@@ -1,0 +1,73 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: valkey
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: valkey
+      version: "1.1.1"
+      sourceRef:
+        kind: HelmRepository
+        name: valkey
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: valkey
+    deploymentStrategy: Recreate
+    persistence:
+      enabled: true
+      storageClass: openebs-lvm
+      size: 2Gi
+      keepOnUninstall: true
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 384Mi
+    initResources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+    # Headroom above maxmemory (256mb) covers AOF rewrite / RDB fork overhead.
+    extraConfig: |
+      maxmemory 256mb
+      maxmemory-policy noeviction
+      appendonly yes
+      appendfsync everysec
+      save 900 1
+      save 300 10
+      save 60 10000
+    auth:
+      enabled: true
+      usersExistingSecret: valkey-users
+      aclUsers:
+        # Used by chart probes and redis_exporter; no key access.
+        default:
+          permissions: "-@all +ping +info +config|get +slowlog|get +latency|latest +client|list"
+        admin:
+          permissions: "~* &* +@all"
+        blocky:
+          permissions: "~blocky:cache:* &blocky_* +@read +@write +@keyspace +@pubsub +@connection -@dangerous -@admin"
+    metrics:
+      enabled: true
+      exporter:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi

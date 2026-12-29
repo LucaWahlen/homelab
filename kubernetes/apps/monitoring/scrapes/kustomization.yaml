@@ -6,3 +6,4 @@ resources:
   - cloudnative-pg.yaml
   - openebs-lvm.yaml
   - postgres.yaml
+  - valkey.yaml

@@ -79,3 +79,10 @@ configMapGenerator:
       disableNameSuffixHash: true
       labels:
         grafana_dashboard: "1"
+  - name: grafana-dashboard-valkey
+    files:
+      - valkey.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
