@@ -551,12 +551,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "blue",
-                "value": null
-              },
-              {
                 "color": "green",
-                "value": 0.25
+                "value": null
               },
               {
                 "color": "orange",
